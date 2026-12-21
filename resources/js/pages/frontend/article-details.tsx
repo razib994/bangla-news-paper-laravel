@@ -8,6 +8,9 @@ import {
   Bookmark,
   Facebook,
   Twitter,
+  Instagram,
+  Linkedin,
+  MessageCircle,
   Copy,
   Check,
   ThumbsUp
@@ -135,6 +138,18 @@ export default function ArticleDetails({ article, relatedArticles, comments = []
       </>
     );
   }
+
+  // Guarded because SSR has no window.
+  const pageUrl = typeof window === 'undefined' ? '' : window.location.href;
+  const u = encodeURIComponent(pageUrl);
+  const t = encodeURIComponent(article.title);
+  const shareLinks = [
+    { label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${u}`, Icon: Facebook, color: 'bg-blue-600' },
+    { label: 'WhatsApp', href: `https://wa.me/?text=${t}%20${u}`, Icon: MessageCircle, color: 'bg-green-600' },
+    { label: 'Twitter', href: `https://twitter.com/intent/tweet?text=${t}&url=${u}`, Icon: Twitter, color: 'bg-sky-500' },
+    { label: 'Instagram', href: 'https://www.instagram.com/', Icon: Instagram, color: 'bg-pink-600' },
+    { label: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`, Icon: Linkedin, color: 'bg-blue-700' },
+  ];
 
   return (
     <>
@@ -312,18 +327,21 @@ export default function ArticleDetails({ article, relatedArticles, comments = []
 
               <div className="flex items-center gap-2 text-neutral-600 dark:text-neutral-400 text-xs">
                 <span>শেয়ার করুন:</span>
-                <button
-                  onClick={() => alert('ফেসবুকে শেয়ার করা হয়েছে')}
-                  className="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center hover:opacity-90 cursor-pointer"
-                >
-                  <Facebook className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => alert('টুইটারে শেয়ার করা হয়েছে')}
-                  className="w-7 h-7 rounded-full bg-sky-500 text-white flex items-center justify-center hover:opacity-90 cursor-pointer"
-                >
-                  <Twitter className="w-3.5 h-3.5" />
-                </button>
+                {shareLinks.map(({ label, href, Icon, color }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    // Instagram has no web share link: copy the article link so it can be pasted there.
+                    onClick={label === 'Instagram' ? handleCopyLink : undefined}
+                    title={label === 'Instagram' ? 'লিংক কপি করে ইনস্টাগ্রাম খুলুন' : label}
+                    aria-label={label}
+                    className={`w-7 h-7 rounded-full ${color} text-white flex items-center justify-center hover:opacity-90`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                  </a>
+                ))}
               </div>
             </div>
           </ScrollReveal>
