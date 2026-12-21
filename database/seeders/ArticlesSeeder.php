@@ -53,6 +53,12 @@ class ArticlesSeeder extends Seeder
             fn (Article $a, int $i) => $a->forceFill(['published_at' => now()->subHours($i * 5 + 1)])->saveQuietly()
         );
 
+        // Dummy images for articles without one; only empty ones are filled.
+        $dummies = glob(public_path('assets/images/*.jpg'));
+        Article::whereNull('image_url')->orWhere('image_url', '')->get()->each(
+            fn (Article $a) => $a->forceFill(['image_url' => '/assets/images/'.basename($dummies[$a->id % count($dummies)])])->saveQuietly()
+        );
+
         $this->command->info('Seeded '.count($articles).' articles.');
     }
 }

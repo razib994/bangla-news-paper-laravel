@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { toBengaliNumber } from './../../../utils/bengaliNumbers';
+import { getHijriDate, toBengaliNumber } from './../../../utils/bengaliNumbers';
 
 const MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
 const WEEKDAYS = ['র', 'সো', 'ম', 'বু', 'বৃ', 'শু', 'শ'];
@@ -42,6 +42,12 @@ export const NewsCalendar: React.FC<NewsCalendarProps> = ({ selected, onPick, ex
   const firstWeekday = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const cells: (number | null)[] = [...Array(firstWeekday).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
+  const hijriStart = getHijriDate(new Date(year, month, 1));
+  const hijriEnd = getHijriDate(new Date(year, month, daysInMonth));
+  const hijriRange =
+    hijriStart.month === hijriEnd.month
+      ? `${hijriEnd.month} ${hijriEnd.year}`
+      : `${hijriStart.month}${hijriStart.year === hijriEnd.year ? '' : ` ${hijriStart.year}`} – ${hijriEnd.month} ${hijriEnd.year}`;
   const today = new Date();
   const todayStr = ymd(today.getFullYear(), today.getMonth(), today.getDate());
 
@@ -57,8 +63,9 @@ export const NewsCalendar: React.FC<NewsCalendarProps> = ({ selected, onPick, ex
         <button onClick={() => shift(-1)} className="p-1 rounded hover:bg-neutral-100 dark:hover:bg-neutral-700 cursor-pointer" aria-label="আগের মাস">
           <ChevronLeft className="w-4 h-4" />
         </button>
-        <span className="text-sm font-bold">
+        <span className="text-center text-sm font-bold">
           {MONTHS[month]} {toBengaliNumber(year)}
+          <span className="block text-[11px] font-normal text-neutral-500 dark:text-neutral-400">{hijriRange} হিজরি</span>
         </span>
         <button onClick={() => shift(1)} className="p-1 rounded hover:bg-neutral-100 dark:hover:bg-neutral-700 cursor-pointer" aria-label="পরের মাস">
           <ChevronRight className="w-4 h-4" />
@@ -80,7 +87,7 @@ export const NewsCalendar: React.FC<NewsCalendarProps> = ({ selected, onPick, ex
               key={date}
               onClick={() => pick(day)}
               title={n ? `${toBengaliNumber(n)} টি সংবাদ` : 'কোনো সংবাদ নেই'}
-              className={`relative h-8 rounded text-xs cursor-pointer transition ${
+              className={`relative h-10 rounded text-xs leading-tight cursor-pointer transition ${
                 isSelected
                   ? 'bg-red-600 text-white font-bold'
                   : date === todayStr
@@ -91,7 +98,8 @@ export const NewsCalendar: React.FC<NewsCalendarProps> = ({ selected, onPick, ex
               }`}
             >
               {toBengaliNumber(day)}
-              {n > 0 && !isSelected && <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-red-500" />}
+              <span className="block text-[9px] font-normal opacity-70">{getHijriDate(new Date(year, month, day)).day}</span>
+              {n > 0 && !isSelected && <span className="absolute top-1 right-1 w-1 h-1 rounded-full bg-red-500" />}
             </button>
           );
         })}

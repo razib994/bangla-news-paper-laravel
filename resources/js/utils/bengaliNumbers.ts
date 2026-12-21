@@ -4,6 +4,16 @@ export function toBengaliNumber(num: number | string): string {
   return String(num).replace(/\d/g, (digit) => bengaliDigits[Number(digit)] || digit);
 }
 
+// shortcut: Umm al-Qura minus one day to match Bangladesh moon sighting, can be off by a day; add an admin offset if editors need to correct it.
+const hijriFormat = new Intl.DateTimeFormat('bn-BD-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' });
+
+export function getHijriDate(date: Date): { day: string; month: string; year: string } {
+  const previous = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1, 12);
+  const parts = hijriFormat.formatToParts(previous);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return { day: get('day'), month: get('month'), year: get('year') };
+}
+
 export function getFormattedBengaliDate(): {
   gregorian: string;
   bangla: string;
@@ -17,10 +27,11 @@ export function getFormattedBengaliDate(): {
   const dateNum = toBengaliNumber(now.getDate());
   const monthName = months[now.getMonth()];
   const yearNum = toBengaliNumber(now.getFullYear());
+  const hijri = getHijriDate(now);
 
   return {
     gregorian: `${dayName}, ${dateNum} ${monthName} ${yearNum}`,
     bangla: '৯ আশ্বিন ১৪৩৩ বঙ্গাব্দ',
-    hijri: '১২ রবিউল আউয়াল ১৪৪৮ হিজরি'
+    hijri: `${hijri.day} ${hijri.month} ${hijri.year} হিজরি`
   };
 }
