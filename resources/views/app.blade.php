@@ -8,7 +8,7 @@
         <title inertia>{{ $site['site_name'] }}@if($site['tagline']) - {{ $site['tagline'] }}@endif</title>
         @if($site['tagline'])<meta name="description" content="{{ $site['site_name'] }} - {{ $site['tagline'] }}">@endif
 
-        <link rel="icon" type="image/png" href="/assets/images/logo/favicon.png">
+        <link rel="icon" type="image/png" href="{{ getPublicUrl('assets/images/logo/favicon.png') }}">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         <link rel="preconnect" href="https://fonts.bunny.net">

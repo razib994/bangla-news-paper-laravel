@@ -1,3 +1,4 @@
+import { useDarkMode } from '@/hooks/use-dark-mode';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import React, { useEffect, useState } from 'react';
 import { Clock, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -27,7 +28,7 @@ interface CategoryProps {
 export default function CategoryPage({ category, articles, pagination, latestArticles }: CategoryProps) {
   const { site } = usePage<{ site?: { site_name: string } }>().props;
   const activeCategory = category.name;
-  const [darkMode, setDarkMode] = useState<boolean>(false);
+  const [darkMode, setDarkMode] = useDarkMode();
   const [language, setLanguage] = useState<'bn' | 'en'>('bn');
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [bookmarksOpen, setBookmarksOpen] = useState<boolean>(false);

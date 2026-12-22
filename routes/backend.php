@@ -25,6 +25,7 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
         ->middlewareFor(['edit', 'update'], "permission:{$perm}.edit")
         ->middlewareFor('destroy', "permission:{$perm}.delete");
 
+    Route::post('articles/image', [ArticleController::class, 'uploadImage'])->name('articles.image')->middleware('permission:articles.create');
     $crud(Route::resource('articles', ArticleController::class), 'articles');
     $crud(Route::resource('categories', CategoryController::class), 'categories');
     $crud(Route::resource('ads', AdController::class)->except('show'), 'ads');

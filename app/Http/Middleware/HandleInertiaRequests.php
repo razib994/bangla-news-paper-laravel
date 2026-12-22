@@ -56,6 +56,13 @@ class HandleInertiaRequests extends Middleware
                 ? \App\Models\Comment::where('status', 'pending')->count()
                 : 0,
             'site' => fn () => SiteSetting::forFrontend(),
+            // Ticker headlines for every public page: breaking news, else the newest articles.
+            'breaking' => fn () => $request->is('backend', 'backend/*') ? [] : (function () {
+                $q = \App\Models\Article::published()->latest('published_at')->limit(10)->get(['slug', 'title', 'is_breaking']);
+
+                return ($q->where('is_breaking', true)->isNotEmpty() ? $q->where('is_breaking', true) : $q)
+                    ->map(fn ($a) => ['id' => $a->slug, 'title' => $a->title])->values();
+            })(),
             'footerPages' => fn () => $request->is('backend', 'backend/*') ? [] : \App\Models\Page::footerLinks(),
             'flash' => fn () => [
                 'success' => $request->session()->get('success'),

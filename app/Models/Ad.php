@@ -39,7 +39,7 @@ class Ad extends Model
 
     public function imageSrc(): ?string
     {
-        return $this->image_path ? '/storage/'.$this->image_path : $this->image_url;
+        return getPublicUrl($this->image_path ?: $this->image_url);
     }
 
     public function toPublicArray(): array

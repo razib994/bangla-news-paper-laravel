@@ -1,5 +1,7 @@
+import { getPrayerTimes } from '@/utils/prayerTimes';
+import { useDhakaWeather } from '@/utils/weather';
 import React, { useState } from 'react';
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import {
   Search,
   Moon,
@@ -31,24 +33,14 @@ interface HeaderProps {
   language: 'bn' | 'en';
   onToggleLanguage: () => void;
   onOpenLiveTv: () => void;
-  headlines?: string[];
 }
 
 type Popover = null | 'weather' | 'prayer' | 'calendar' | 'more';
-
-const PRAYERS: [string, string][] = [
-  ['ফজর', '৪:৩৫ ভোর'],
-  ['জোহর', '১১:৫২ দুপুর'],
-  ['আসর', '৪:১৩ বিকেল'],
-  ['মাগরিব', '৫:৫৬ সন্ধ্যা'],
-  ['এশা', '৭:১১ রাত']
-];
 
 const iconBtn =
   'relative flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:border-red-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400 transition cursor-pointer';
 
 export const Header: React.FC<HeaderProps> = ({
-  headlines: headlinesProp,
   onSelectCategory,
   activeCategory,
   onOpenSearch,
@@ -64,9 +56,10 @@ export const Header: React.FC<HeaderProps> = ({
   const [popover, setPopover] = useState<Popover>(null);
 
   const bengaliDate = getFormattedBengaliDate();
-  const tickerHeadlines = headlinesProp ?? breakingHeadlines;
+  const weather = useDhakaWeather();
 
-  const { categories = [], site } = usePage().props as {
+  const { categories = [], site, breaking = [] } = usePage().props as {
+    breaking?: { id: string; title: string }[];
     categories?: { id: string; name: string; en: string }[];
     site?: { site_name: string; logo: string };
   };
@@ -100,7 +93,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="relative">
               <button onClick={() => toggle('weather')} className="flex items-center gap-1.5 px-2 py-1 rounded hover:bg-white/10 transition cursor-pointer" title="আবহাওয়া পূর্বাভাস">
                 <CloudSun className="w-4 h-4 text-amber-400" />
-                <span className="hidden sm:inline">ঢাকা ২৯°</span>
+                <span className="hidden sm:inline">ঢাকা{weather ? ` ${weather.temp}°` : ''}</span>
               </button>
               {popover === 'weather' && (
                 <>
@@ -110,15 +103,21 @@ export const Header: React.FC<HeaderProps> = ({
                       <span className="font-bold text-sm">আজকের আবহাওয়া (ঢাকা)</span>
                       <button onClick={close} className="p-1 rounded text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700 cursor-pointer"><X className="w-4 h-4" /></button>
                     </div>
-                    <div className="py-3 text-center">
-                      <div className="text-4xl font-bold text-amber-500">২৯° সে.</div>
-                      <div className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">আংশিক মেঘলা ও দমকা হাওয়া</div>
-                    </div>
-                    <div className="text-xs grid grid-cols-2 gap-2 pt-3 border-t border-neutral-100 dark:border-neutral-700">
-                      {[['আর্দ্রতা', '৭৪%'], ['বাতাস', '১২ কিমি/ঘণ্টা'], ['বৃষ্টিপাত', '১৫%'], ['সূর্যাস্ত', '৫:৫৮ অপরাহ্ন']].map(([k, v]) => (
-                        <div key={k}><span className="text-neutral-400">{k}: </span><span className="font-semibold">{v}</span></div>
-                      ))}
-                    </div>
+                    {weather ? (
+                      <>
+                        <div className="py-3 text-center">
+                          <div className="text-4xl font-bold text-amber-500">{weather.temp}° সে.</div>
+                          <div className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">{weather.description}</div>
+                        </div>
+                        <div className="text-xs grid grid-cols-2 gap-2 pt-3 border-t border-neutral-100 dark:border-neutral-700">
+                          {[['আর্দ্রতা', weather.humidity], ['বাতাস', weather.wind], ['বৃষ্টিপাত', weather.rain], ['সূর্যাস্ত', weather.sunset]].map(([k, v]) => (
+                            <div key={k}><span className="text-neutral-400">{k}: </span><span className="font-semibold">{v}</span></div>
+                          ))}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">আবহাওয়ার তথ্য লোড হচ্ছে…</div>
+                    )}
                   </div>
                 </>
               )}
@@ -135,11 +134,14 @@ export const Header: React.FC<HeaderProps> = ({
                   <div className="fixed inset-0 z-40" onClick={close} />
                   <div className="absolute right-0 top-full mt-2 w-72 bg-white dark:bg-neutral-800 rounded-xl shadow-2xl border border-neutral-200 dark:border-neutral-700 p-4 z-50 text-neutral-800 dark:text-neutral-200">
                     <div className="flex justify-between items-center pb-3 border-b border-neutral-100 dark:border-neutral-700">
-                      <span className="font-bold text-sm">নামাজের সময়সূচি (ঢাকা)</span>
+                      <span className="font-bold text-sm">
+                        নামাজের সময়সূচি (ঢাকা)
+                        <span className="block text-[11px] font-normal text-neutral-500 dark:text-neutral-400">{bengaliDate.gregorian} · {bengaliDate.hijri}</span>
+                      </span>
                       <button onClick={close} className="p-1 rounded text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700 cursor-pointer"><X className="w-4 h-4" /></button>
                     </div>
                     <div className="py-3 space-y-1.5 text-sm">
-                      {PRAYERS.map(([n, t]) => (
+                      {getPrayerTimes().map(([n, t]) => (
                         <div key={n} className="flex justify-between px-2 py-1.5 rounded-lg odd:bg-neutral-50 dark:odd:bg-neutral-700/50">
                           <span className="text-neutral-500 dark:text-neutral-400">{n}</span>
                           <span className="font-semibold">{t}</span>
@@ -292,7 +294,12 @@ export const Header: React.FC<HeaderProps> = ({
       </nav>
 
       {/* ───────── Breaking ticker ───────── */}
-      <BreakingTicker headlines={tickerHeadlines} label="ব্রেকিং" speed={70} />
+      <BreakingTicker
+        headlines={breaking.length ? breaking.map((b) => b.title) : breakingHeadlines}
+        onHeadlineClick={(_, i) => breaking[i] && router.visit(`/article/${breaking[i].id}`)}
+        label="ব্রেকিং"
+        speed={70}
+      />
 
       {/* ───────── Mobile menu ───────── */}
       {mobileMenuOpen && (

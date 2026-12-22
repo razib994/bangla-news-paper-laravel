@@ -226,7 +226,7 @@ class BackendFlowTest extends TestCase
         ])->assertSessionHasNoErrors();
         $s = SiteSetting::forFrontend();
         $this->assertSame('Paper', $s['site_name']);
-        $this->assertStringStartsWith('/storage/site/', $s['logo']);
+        $this->assertStringContainsString('/storage/site/', $s['logo']);
         $this->assertSame('https://facebook.com/x', $s['facebook_url']);
         $this->get('/')->assertOk();
     }
@@ -466,8 +466,48 @@ class BackendFlowTest extends TestCase
         $this->assertSame('chittagong', Article::firstWhere('district', 'কক্সবাজার')->division);
         $this->actingAs($this->admin)->post('/backend/articles', $base + ['division' => 'mars'])->assertSessionHasErrors('division');
         // all 64 districts are mapped to a division
-        $districts = (new \ReflectionClass(\App\Support\Divisions::class))->getConstant('DISTRICTS');
-        $this->assertSame(64, collect($districts)->flatten()->count());
+        $geo = collect(json_decode(file_get_contents(resource_path('js/data/bd-geo.json')), true));
+        $districts = $geo->flatMap(fn ($d) => $d['districts']);
+        $this->assertSame(64, $districts->count());
+        $this->assertSame(497, $districts->sum(fn ($d) => count($d['upazilas'])));
+    }
+
+    public function test_rich_text_body_is_sanitized_and_images_upload(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $res = $this->actingAs($this->admin)->postJson('/backend/articles/image', ['image' => UploadedFile::fake()->image('a.png')])->assertOk();
+        $this->assertStringStartsWith('/storage/articles/body/', $res->json('url'));
+        $this->actingAs($this->admin)->postJson('/backend/articles/image', ['image' => UploadedFile::fake()->create('a.pdf', 10)])->assertStatus(422);
+
+        $this->actingAs($this->admin)->post('/backend/articles', [
+            'title' => 'Rich', 'category' => 'national', 'category_name' => 'জাতীয়', 'status' => 'published',
+            'content' => '<h2 onclick="x">T</h2><p style="text-align: center">a <a href="javascript:1">b</a><script>x</script></p><img src="/storage/a.png" alt="A"><p></p>',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            ['<h2>T</h2>', '<p style="text-align: center">a <a>b</a></p>', '<img src="/storage/a.png" alt="A">'],
+            Article::firstWhere('title', 'Rich')->content,
+        );
+    }
+
+    public function test_articles_take_multiple_tags_and_archive_filters_by_tag(): void
+    {
+        $base = ['category' => 'national', 'category_name' => 'জাতীয়', 'status' => 'published'];
+        $this->actingAs($this->admin)->post('/backend/articles', $base + ['title' => 'One', 'tags' => 'বন্যা, Flood ,বন্যা,'])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post('/backend/articles', $base + ['title' => 'Two', 'tags' => 'flood'])->assertSessionHasNoErrors();
+
+        $one = Article::firstWhere('title', 'One');
+        $this->assertSame(['বন্যা', 'Flood'], $one->tags()->orderBy('tags.id')->pluck('name')->all());
+        $this->assertSame(1, \App\Models\Tag::where('slug', 'flood')->count()); // shared, case-insensitive
+
+        $this->get('/archive?tag=flood')->assertOk()->assertInertia(fn ($p) => $p->where('pagination.total', 2)->where('tagName', 'Flood'));
+        $this->get('/article/'.$one->slug)->assertInertia(fn ($p) => $p->has('article.tags', 2));
+
+        // Update replaces the set; an empty value clears it.
+        $this->actingAs($this->admin)->put("/backend/articles/{$one->id}", $base + ['title' => 'One', 'tags' => 'only'])->assertSessionHasNoErrors();
+        $this->assertSame(['only'], $one->tags()->pluck('name')->all());
+        $this->actingAs($this->admin)->put("/backend/articles/{$one->id}", $base + ['title' => 'One', 'tags' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(0, $one->tags()->count());
     }
 }
-

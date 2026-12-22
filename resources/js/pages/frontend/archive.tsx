@@ -1,3 +1,4 @@
+import { useDarkMode } from '@/hooks/use-dark-mode';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import React, { useEffect, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, Search, X } from 'lucide-react';
@@ -12,7 +13,8 @@ import { LiveTvModal } from './components/LiveTvModal';
 import { NewsCalendar } from './components/NewsCalendar';
 
 interface ArchiveProps {
-  filters: { date: string | null; q: string; category: string; division: string };
+  filters: { date: string | null; q: string; category: string; division: string; tag: string };
+  tagName?: string | null;
   divisionName?: string | null;
   articles: NewsArticle[];
   pagination: { current_page: number; last_page: number; total: number };
@@ -25,9 +27,9 @@ function formatDate(d: string) {
   return `${toBengaliNumber(day)} ${MONTHS[m - 1]} ${toBengaliNumber(y)}`;
 }
 
-export default function Archive({ filters, articles, pagination, divisionName }: ArchiveProps) {
+export default function Archive({ filters, articles, pagination, divisionName, tagName }: ArchiveProps) {
   const { categories = [], site } = usePage().props as { categories?: { id: string; name: string }[]; site?: { site_name: string } };
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useDarkMode();
   const [language, setLanguage] = useState<'bn' | 'en'>('bn');
   const [searchOpen, setSearchOpen] = useState(false);
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
@@ -47,10 +49,10 @@ export default function Archive({ filters, articles, pagination, divisionName }:
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    go({ date: filters.date, q: q.trim(), category, division: filters.division });
+    go({ date: filters.date, q: q.trim(), category, division: filters.division, tag: filters.tag });
   };
 
-  const heading = divisionName && !filters.date && !filters.q ? `${divisionName} বিভাগের সংবাদ` : filters.date ? `${formatDate(filters.date)} -এর সংবাদ` : filters.q ? `"${filters.q}" -এর ফলাফল` : 'সংবাদ আর্কাইভ';
+  const heading = tagName && !filters.date && !filters.q ? `#${tagName}` : divisionName && !filters.date && !filters.q ? `${divisionName} বিভাগের সংবাদ` : filters.date ? `${formatDate(filters.date)} -এর সংবাদ` : filters.q ? `"${filters.q}" -এর ফলাফল` : 'সংবাদ আর্কাইভ';
 
   return (
     <>
@@ -131,15 +133,15 @@ export default function Archive({ filters, articles, pagination, divisionName }:
             <aside className="order-1 lg:order-2 space-y-4">
               <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-4">
                 <h3 className="text-sm font-bold pb-2 mb-3 border-b border-neutral-200 dark:border-neutral-800">তারিখ অনুযায়ী খুঁজুন</h3>
-                <NewsCalendar selected={filters.date} extraParams={{ ...(filters.q && { q: filters.q }), ...(filters.category && { category: filters.category }), ...(filters.division && { division: filters.division }) }} />
+                <NewsCalendar selected={filters.date} extraParams={{ ...(filters.q && { q: filters.q }), ...(filters.category && { category: filters.category }), ...(filters.division && { division: filters.division }), ...(filters.tag && { tag: filters.tag }) }} />
                 {filters.division && divisionName && (
                   <div className="mt-3 flex items-center justify-between rounded bg-red-50 dark:bg-red-950/30 px-3 py-1.5 text-xs">
                     <span className="font-semibold text-red-700 dark:text-red-300">বিভাগ: {divisionName}</span>
-                    <button onClick={() => go({ date: filters.date, q: filters.q, category: filters.category })} className="text-red-600 hover:underline cursor-pointer" aria-label="বিভাগ ফিল্টার মুছুন"><X className="w-3 h-3" /></button>
+                    <button onClick={() => go({ date: filters.date, q: filters.q, category: filters.category, tag: filters.tag })} className="text-red-600 hover:underline cursor-pointer" aria-label="বিভাগ ফিল্টার মুছুন"><X className="w-3 h-3" /></button>
                   </div>
                 )}
                 {filters.date && (
-                  <button onClick={() => go({ q: filters.q, category: filters.category, division: filters.division })} className="mt-3 flex items-center gap-1 text-xs text-red-600 hover:underline cursor-pointer">
+                  <button onClick={() => go({ q: filters.q, category: filters.category, division: filters.division, tag: filters.tag })} className="mt-3 flex items-center gap-1 text-xs text-red-600 hover:underline cursor-pointer">
                     <X className="w-3 h-3" /> তারিখ ফিল্টার মুছুন
                   </button>
                 )}

@@ -63,9 +63,9 @@ class SiteSetting extends Model
         foreach (['tagline', 'facebook_url', 'youtube_url', 'twitter_url', 'instagram_url', 'linkedin_url'] as $k) {
             $out[$k] = $v[$k] ?? self::DEFAULTS[$k];
         }
-        $logo = ! empty($v['logo']) ? '/storage/'.$v['logo'] : self::DEFAULT_LOGO;
+        $logo = getPublicUrl(! empty($v['logo']) ? $v['logo'] : self::DEFAULT_LOGO);
         $out['logo'] = $logo;
-        $out['footer_logo'] = ! empty($v['footer_logo']) ? '/storage/'.$v['footer_logo'] : $logo;
+        $out['footer_logo'] = ! empty($v['footer_logo']) ? getPublicUrl($v['footer_logo']) : $logo;
 
         return $out;
     }

@@ -20,11 +20,13 @@ class ArchiveController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', 'string', 'max:100'],
             'division' => ['nullable', 'in:'.implode(',', Divisions::keys())],
+            'tag' => ['nullable', 'string', 'max:100'],
         ]);
 
         $articles = Article::published()
             ->when(! empty($filters['date']), fn ($q) => $q->onDate($filters['date']))
             ->when(! empty($filters['division']), fn ($q) => $q->where('division', $filters['division']))
+            ->when(! empty($filters['tag']), fn ($q) => $q->whereHas('tags', fn ($t) => $t->where('slug', $filters['tag'])))
             ->when(! empty($filters['category']), fn ($q) => $q->where('category', $filters['category']))
             ->when(! empty($filters['q']), function ($q) use ($filters) {
                 $term = '%'.str_replace(['%', '_'], ['\%', '\_'], $filters['q']).'%';
@@ -43,7 +45,9 @@ class ArchiveController extends Controller
                 'q' => $filters['q'] ?? '',
                 'category' => $filters['category'] ?? '',
                 'division' => $filters['division'] ?? '',
+                'tag' => $filters['tag'] ?? '',
             ],
+            'tagName' => ! empty($filters['tag']) ? \App\Models\Tag::where('slug', $filters['tag'])->value('name') : null,
             'divisionName' => Divisions::name($filters['division'] ?? null),
             'articles' => collect($articles->items())->map->toListArray()->values(),
             'pagination' => [

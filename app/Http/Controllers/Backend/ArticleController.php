@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Backend;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Category;
+use App\Models\Tag;
+use Illuminate\Support\Arr;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -21,6 +23,14 @@ class ArticleController extends Controller
     private function categories()
     {
         return Category::where('is_active', true)->orderBy('sort_order')->get(['name', 'label', 'label_bn']);
+    }
+
+    /** Image inserted inside the article body from the rich-text editor. */
+    public function uploadImage(Request $request)
+    {
+        $request->validate(['image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096']]);
+
+        return response()->json(['url' => '/storage/'.$request->file('image')->store('articles/body', 'public')]);
     }
 
     public function index(Request $request): Response
@@ -55,7 +65,9 @@ class ArticleController extends Controller
 
         $data['published_at'] = $data['published_at'] ?? now();
 
+        $tags = Arr::pull($data, 'tags');
         $article = Article::create($data);
+        $article->tags()->sync(Tag::idsFromString($tags));
         $this->enforceSingleTop($article);
 
         return redirect()->route('backend.articles.index')
@@ -65,7 +77,7 @@ class ArticleController extends Controller
     public function edit(Article $article): Response
     {
         return Inertia::render('backend/articles/edit', [
-            'article' => $article,
+            'article' => $article->load('tags'),
             'categories' => $this->categories(),
             'divisions' => $this->divisions(),
         ]);
@@ -82,7 +94,12 @@ class ArticleController extends Controller
             $data['slug'] = $this->uniqueSlug($data['slug'], $article->id);
         }
 
+        $hasTags = array_key_exists('tags', $data);
+        $tags = Arr::pull($data, 'tags');
         $article->update($data);
+        if ($hasTags) {
+            $article->tags()->sync(Tag::idsFromString($tags));
+        }
         $this->enforceSingleTop($article);
 
         return redirect()->route('backend.articles.index')
@@ -105,6 +122,7 @@ class ArticleController extends Controller
             'kicker' => ['nullable', 'string', 'max:255'],
             'excerpt' => ['nullable', 'string', 'max:2000'],
             'content' => ['nullable', 'string', 'max:100000'],
+            'tags' => ['nullable', 'string', 'max:600'], // comma-separated names
             'category' => ['required', Rule::exists('categories', 'name')],
             'category_name' => ['required', 'string', 'max:255'],
             'division' => ['nullable', Rule::in(\App\Support\Divisions::keys())],
@@ -134,13 +152,16 @@ class ArticleController extends Controller
         }
         unset($data['image']);
 
-        // Content textarea: one paragraph per line -> JSON array
+        // Rich-text editor HTML -> sanitized blocks (JSON array)
         if (isset($data['content'])) {
-            $data['content'] = collect(preg_split('/\r\n|\r|\n/', $data['content']))
-                ->map(fn ($p) => trim($p))
-                ->filter()
-                ->values()
-                ->all();
+            $data['content'] = \App\Support\ArticleHtml::blocks($data['content']);
+        }
+
+        // Same letter encoding as the district list (e.g. য় stored as য + ়), so filters match.
+        foreach (['district', 'upazila'] as $k) {
+            if (! empty($data[$k])) {
+                $data[$k] = \Normalizer::normalize($data[$k], \Normalizer::FORM_C);
+            }
         }
 
         // No division chosen? Work it out from the district (all 64 districts are known).

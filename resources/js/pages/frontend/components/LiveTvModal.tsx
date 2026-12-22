@@ -9,7 +9,7 @@ interface LiveTvModalProps {
 export const LiveTvModal: React.FC<LiveTvModalProps> = ({ isOpen, onClose }) => {
   const [comment, setComment] = useState('');
   const [comments, setComments] = useState<string[]>([
-    'সত্যনিষ্ঠ সংবাদ প্রচারের জন্য জাগো নিউজকে ধন্যবাদ।',
+    'সত্যনিষ্ঠ সংবাদ প্রচারের জন্য ৭১ বাংলাকে ধন্যবাদ।',
     'তৃতীয় টার্মিনালের কাজ আসলেই প্রশংসনীয়।',
     'সরাসরি সম্প্রচার পরিষ্কার দেখা যাচ্ছে।'
   ]);
@@ -35,7 +35,7 @@ export const LiveTvModal: React.FC<LiveTvModalProps> = ({ isOpen, onClose }) => 
               লাইভ টিভি সম্প্রচার
             </span>
             <span className="text-xs text-neutral-400 hidden sm:inline">
-              জাগো নিউজ ২৪ এইচডি স্টুডিও
+              ৭১ বাংলা এইচডি স্টুডিও
             </span>
           </div>
           <button

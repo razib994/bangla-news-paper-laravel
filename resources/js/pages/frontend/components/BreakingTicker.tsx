@@ -78,7 +78,7 @@ export const BreakingTicker: React.FC<BreakingTickerProps> = ({
                 }
                 .bt-ticker:hover .bt-track, 
                 .bt-ticker:focus-within .bt-track { 
-                    animation-play-state: paused; 
+                    animation-play-state: paused !important; 
                 }
                 @media (prefers-reduced-motion: reduce) {
                     .bt-track, .bt-dot { animation: none !important; }

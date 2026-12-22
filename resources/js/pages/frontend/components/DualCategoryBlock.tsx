@@ -1,17 +1,16 @@
 import React from 'react';
-import { ChevronRight, Clock, Briefcase, Building2 } from 'lucide-react';
-import { NewsArticle, JobItem } from './../../../types/news';
+import { ChevronRight, Clock } from 'lucide-react';
+import { NewsArticle } from './../../../types/news';
 
 interface DualCategoryBlockProps {
   leftTitle: string;
   leftCategory: string;
   leftLead?: NewsArticle;
   leftStories: NewsArticle[];
-  rightTitle: string;
-  rightCategory: string;
+  rightTitle?: string;
+  rightCategory?: string;
   rightLead?: NewsArticle;
   rightStories?: NewsArticle[];
-  rightJobs?: JobItem[];
   onSelectArticle: (article: NewsArticle) => void;
   onSelectCategory?: (category: string) => void;
 }
@@ -25,13 +24,12 @@ export const DualCategoryBlock: React.FC<DualCategoryBlockProps> = ({
   rightCategory,
   rightLead,
   rightStories,
-  rightJobs,
   onSelectArticle,
   onSelectCategory
 }) => {
   return (
     <section className="w-full max-w-6xl mx-auto px-4 py-6 border-t border-neutral-200 dark:border-neutral-800">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+      <div className={`grid grid-cols-1 gap-8 items-start ${rightTitle ? 'lg:grid-cols-2' : ''}`}>
 
         {/* ================= LEFT COLUMN ================= */}
         <div className="flex flex-col">
@@ -112,7 +110,8 @@ export const DualCategoryBlock: React.FC<DualCategoryBlockProps> = ({
           </div>
         </div>
 
-        {/* ================= RIGHT COLUMN ================= */}
+        {/* ================= RIGHT COLUMN (optional) ================= */}
+        {rightTitle && rightCategory && (
         <div className="flex flex-col">
           {/* Header */}
           <div
@@ -130,36 +129,6 @@ export const DualCategoryBlock: React.FC<DualCategoryBlockProps> = ({
             </span>
           </div>
 
-          {/* If Job items */}
-          {rightJobs && rightJobs.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {rightJobs.map((job) => (
-                <div
-                  key={job.id}
-                  onClick={() => alert(`চাকরির বিজ্ঞপ্তি: ${job.company}\nপদ: ${job.title}\nবেতন: ${job.salary}\nআবেদনের শেষ তারিখ: ${job.deadline}`)}
-                  className="p-3 rounded border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-850 hover:border-red-500 hover:shadow-xs transition cursor-pointer flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <div className="w-7 h-7 rounded bg-red-100 dark:bg-red-950/60 text-red-600 flex items-center justify-center shrink-0">
-                        <Building2 className="w-4 h-4" />
-                      </div>
-                      <span className="text-xs font-bold text-neutral-900 dark:text-white line-clamp-1">
-                        {job.company}
-                      </span>
-                    </div>
-                    <h4 className="text-xs font-semibold text-neutral-800 dark:text-neutral-200 line-clamp-2">
-                      {job.title}
-                    </h4>
-                  </div>
-                  <div className="mt-2 pt-2 border-t border-neutral-100 dark:border-neutral-800 text-[10px] text-neutral-500 flex justify-between">
-                    <span className="text-emerald-600 font-semibold">{job.salary}</span>
-                    <span>শেষ সময়: {job.deadline}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
               {/* Right Lead Story (if present) */}
               {rightLead && (
@@ -219,9 +188,9 @@ export const DualCategoryBlock: React.FC<DualCategoryBlockProps> = ({
                 ))}
               </div>
             </div>
-          )}
 
         </div>
+        )}
 
       </div>
     </section>

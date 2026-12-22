@@ -988,7 +988,7 @@ export const religionStories: NewsArticle[] = [
 export const humanityStories: NewsArticle[] = [
   {
     id: 'hum-1',
-    kicker: 'জাগো নিউজ সংগ্রাম',
+    kicker: '৭১ বাংলা সংগ্রাম',
     title: 'অর্থাভাবে চিকিৎসা বন্ধ হওয়া স্বপ্নধূলীর বাবার জন্য সাহায্যের হাত',
     category: 'humanity',
     categoryName: 'জাগো মানবতা',

@@ -4,6 +4,22 @@ export function toBengaliNumber(num: number | string): string {
   return String(num).replace(/\d/g, (digit) => bengaliDigits[Number(digit)] || digit);
 }
 
+// Bangladesh revised Bangla calendar: year starts 14 April; first five months 31 days, then 30, Falgun 31 when it holds a Gregorian leap day.
+const BANGLA_MONTHS = ['বৈশাখ', 'জ্যৈষ্ঠ', 'আষাঢ়', 'শ্রাবণ', 'ভাদ্র', 'আশ্বিন', 'কার্তিক', 'অগ্রহায়ণ', 'পৌষ', 'মাঘ', 'ফাল্গুন', 'চৈত্র'];
+
+export function getBanglaDate(date: Date): string {
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const startYear = day >= Date.UTC(date.getFullYear(), 3, 14) ? date.getFullYear() : date.getFullYear() - 1;
+  const falgunLeap = new Date(startYear + 1, 1, 29).getMonth() === 1;
+  const lengths = [31, 31, 31, 31, 31, 30, 30, 30, 30, 30, falgunLeap ? 31 : 30, 30];
+
+  let left = Math.round((day - Date.UTC(startYear, 3, 14)) / 864e5);
+  let month = 0;
+  while (left >= lengths[month]) left -= lengths[month++];
+
+  return `${toBengaliNumber(left + 1)} ${BANGLA_MONTHS[month]} ${toBengaliNumber(startYear - 593)} বঙ্গাব্দ`;
+}
+
 // shortcut: Umm al-Qura minus one day to match Bangladesh moon sighting, can be off by a day; add an admin offset if editors need to correct it.
 const hijriFormat = new Intl.DateTimeFormat('bn-BD-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -31,7 +47,7 @@ export function getFormattedBengaliDate(): {
 
   return {
     gregorian: `${dayName}, ${dateNum} ${monthName} ${yearNum}`,
-    bangla: '৯ আশ্বিন ১৪৩৩ বঙ্গাব্দ',
+    bangla: getBanglaDate(now),
     hijri: `${hijri.day} ${hijri.month} ${hijri.year} হিজরি`
   };
 }

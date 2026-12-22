@@ -48,6 +48,11 @@ class Article extends Model
         return $this->hasMany(Comment::class);
     }
 
+    public function tags(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class);
+    }
+
     public function scopePublished($query)
     {
         return $query->where('status', 'published')
@@ -65,7 +70,7 @@ class Article extends Model
      */
     public function toNewsArray(): array
     {
-        return $this->toListArray() + ['content' => $this->content];
+        return $this->toListArray() + ['content' => $this->content, 'tags' => $this->tags->map(fn ($t) => ['slug' => $t->slug, 'name' => $t->name])->values()];
     }
 
     /**
@@ -83,7 +88,7 @@ class Article extends Model
             'division' => $this->division,
             'district' => $this->district,
             'upazila' => $this->upazila,
-            'imageUrl' => $this->image_url,
+            'imageUrl' => getPublicUrl($this->image_url),
             'publishedAt' => \App\Support\BanglaTime::ago($this->published_at ?? $this->created_at),
             'publishedAtIso' => optional($this->published_at)->toIso8601String(),
             'author' => $this->author,

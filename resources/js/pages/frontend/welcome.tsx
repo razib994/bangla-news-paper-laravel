@@ -1,3 +1,4 @@
+import { useDarkMode } from '@/hooks/use-dark-mode';
 import { Head, Link, usePage, router } from '@inertiajs/react';
 
 import {
@@ -70,7 +71,6 @@ import {
     nationalCategoryStories,
     healthCategoryStories,
     economyCategoryStories,
-    jobsList,
     internationalCategoryStories,
     diasporaStories,
     entertainmentStories,
@@ -102,7 +102,7 @@ interface HomeProps extends SharedData {
 
 export default function Welcome() {
     const [activeCategory, setActiveCategory] = useState<string>('all');
-    const [darkMode, setDarkMode] = useState<boolean>(false);
+    const [darkMode, setDarkMode] = useDarkMode();
     const [language, setLanguage] = useState<'bn' | 'en'>('bn');
     const {
         auth,
@@ -224,7 +224,6 @@ export default function Welcome() {
 
                 {/* 1. Header with Ad, Utility Strip, Logo, Navigation & Ticker */}
                 <Header
-                    headlines={dbBreakingArticles.length > 0 ? dbBreakingArticles.map((a) => a.title) : undefined}
                     onSelectCategory={handleSelectCategory}
                     activeCategory={activeCategory}
                     onOpenSearch={() => setSearchOpen(true)}
@@ -308,7 +307,7 @@ export default function Welcome() {
                     {/* 9. Full-Width Citytouch Banking App Red Ad Banner */}
                     <AdSlot placement="home_bottom" />
 
-                    {/* 10. Dual Category: অর্থনীতি (Economy) & জাগো জবস (Jago Jobs) */}
+                    {/* 10. Economy */}
                     <ScrollReveal delay={240}>
                     <div id="category-section-economy">
                         <DualCategoryBlock
@@ -316,9 +315,6 @@ export default function Welcome() {
                             leftCategory="economy"
                             leftLead={economy[0]}
                             leftStories={economy.slice(1)}
-                            rightTitle="জাগো জবস"
-                            rightCategory="jobs"
-                            rightJobs={jobsList}
                             onSelectArticle={handleSelectArticle}
                             onSelectCategory={handleSelectCategory}
                         />

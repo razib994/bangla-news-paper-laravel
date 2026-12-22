@@ -1,3 +1,4 @@
+import { useDarkMode } from '@/hooks/use-dark-mode';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import React, { useEffect, useState } from 'react';
 import { Mail, MapPin, Phone } from 'lucide-react';
@@ -40,7 +41,7 @@ function renderBody(body: string) {
 export default function StaticPage({ page }: { page: PageData }) {
   const { site } = usePage().props as { site?: Record<string, string> };
   const s = site ?? {};
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useDarkMode();
   const [language, setLanguage] = useState<'bn' | 'en'>('bn');
   const [searchOpen, setSearchOpen] = useState(false);
   const [bookmarksOpen, setBookmarksOpen] = useState(false);

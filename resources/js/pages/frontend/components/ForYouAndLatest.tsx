@@ -76,7 +76,7 @@ export const ForYouAndLatest: React.FC<ForYouAndLatestProps> = ({ onSelectArticl
               <article
                 key={story.id}
                 onClick={() => onSelectArticle(story)}
-                className="group cursor-pointer bg-white dark:bg-gray-900 rounded border border-neutral-200 dark:border-neutral-800 p-3 flex flex-col justify-between hover:shadow-md transition"
+                className="group cursor-pointer bg-white dark:bg-neutral-850 rounded border border-neutral-200 dark:border-neutral-800 p-3 flex flex-col justify-between hover:shadow-md transition"
               >
                 <div>
                   {/* Thumbnail / Emblem representation */}
@@ -131,7 +131,7 @@ export const ForYouAndLatest: React.FC<ForYouAndLatestProps> = ({ onSelectArticl
         </div>
 
         {/* ================= RIGHT: সর্বশেষ / জনপ্রিয় (Latest / Popular - 30% / 4 Cols) ================= */}
-        <div className="lg:col-span-4 bg-white dark:bg-gray-900 rounded border border-neutral-200 dark:border-neutral-800 p-4 shadow-xs">
+        <div className="lg:col-span-4 bg-white dark:bg-neutral-850 rounded border border-neutral-200 dark:border-neutral-800 p-4 shadow-xs">
           {/* Header tabs with arrows */}
           <div className="flex items-center justify-between pb-2 mb-3 border-b-2 border-red-600">
             <div className="flex items-center gap-4">

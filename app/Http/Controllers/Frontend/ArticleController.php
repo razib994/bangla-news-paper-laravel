@@ -38,7 +38,7 @@ class ArticleController extends Controller
      */
     public function show(string $slug)
     {
-        $article = Article::published()->where('slug', $slug)->withCount(['comments as approved_comments_count' => fn ($q) => $q->where('status', 'approved')])->first();
+        $article = Article::published()->where('slug', $slug)->withCount(['comments as approved_comments_count' => fn ($q) => $q->where('status', 'approved')])->with('tags')->first();
 
         if ($article && ! request()->session()->has("viewed.{$article->id}")) {
             $article->increment('views');

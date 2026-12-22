@@ -1,3 +1,4 @@
+import { useDarkMode } from '@/hooks/use-dark-mode';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import React, { useState, useEffect } from 'react';
 import {
@@ -42,7 +43,7 @@ export default function ArticleDetails({ article, relatedArticles, comments = []
   const [likesCount, setLikesCount] = useState(148);
   const [bookmarked, setBookmarked] = useState(false);
   const [activeCategory] = useState<string>(article?.category ?? 'all');
-  const [darkMode, setDarkMode] = useState<boolean>(false);
+  const [darkMode, setDarkMode] = useDarkMode();
   const [language, setLanguage] = useState<'bn' | 'en'>('bn');
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [bookmarksOpen, setBookmarksOpen] = useState<boolean>(false);
@@ -161,7 +162,6 @@ export default function ArticleDetails({ article, relatedArticles, comments = []
 
         {/* Site Header */}
         <Header
-          headlines={undefined}
           onSelectCategory={handleSelectCategory}
           activeCategory={activeCategory}
           onOpenSearch={() => setSearchOpen(true)}
@@ -210,7 +210,7 @@ export default function ArticleDetails({ article, relatedArticles, comments = []
                 {article.title}
               </h1>
               <div className="flex flex-wrap items-center justify-between text-xs text-neutral-500 dark:text-neutral-400 mt-3 pt-3 border-t border-neutral-200 dark:border-neutral-800">
-                <span>প্রতিবেদক: <strong className="text-neutral-800 dark:text-neutral-200">{article.author || 'জাগো নিউজ ডেস্ক'}</strong></span>
+                <span>প্রতিবেদক: <strong className="text-neutral-800 dark:text-neutral-200">{article.author || `${site?.site_name ?? '৭১ বাংলা'} ডেস্ক`}</strong></span>
                 <span>পাঠের আনুমানিক সময়: {article.readTime || '২ মিনিট'}</span>
               </div>
             </div>
@@ -274,11 +274,16 @@ export default function ArticleDetails({ article, relatedArticles, comments = []
           <ScrollReveal delay={320}>
             <div className={`space-y-4 font-normal text-neutral-800 dark:text-neutral-200 ${getFontSizeClass()}`}>
               {article.content ? (
-                article.content.map((p, i) => (
-                  <p key={i} className="leading-relaxed">
-                    {p}
-                  </p>
-                ))
+                article.content.map((p, i) =>
+                  p.trimStart().startsWith('<') ? (
+                    // HTML is sanitized on save (App\Support\ArticleHtml); older articles are plain text.
+                    <div key={i} className="rich-content leading-relaxed" dangerouslySetInnerHTML={{ __html: p }} />
+                  ) : (
+                    <p key={i} className="leading-relaxed">
+                      {p}
+                    </p>
+                  )
+                )
               ) : (
                 <>
                   <p className="leading-relaxed">
@@ -297,6 +302,20 @@ export default function ArticleDetails({ article, relatedArticles, comments = []
               )}
             </div>
           </ScrollReveal>
+
+          {article.tags && article.tags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pb-4">
+              {article.tags.map((t) => (
+                <Link
+                  key={t.slug}
+                  href={`/archive?tag=${encodeURIComponent(t.slug)}`}
+                  className="rounded-full bg-neutral-100 dark:bg-neutral-800 hover:bg-red-600 hover:text-white px-3 py-1 text-xs font-semibold text-neutral-700 dark:text-neutral-300 transition"
+                >
+                  #{t.name}
+                </Link>
+              ))}
+            </div>
+          )}
 
           {/* Interactive Social Sharing & Likes */}
           <ScrollReveal delay={400}>

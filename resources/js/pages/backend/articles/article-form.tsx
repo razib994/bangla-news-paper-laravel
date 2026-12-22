@@ -1,4 +1,6 @@
 import InputError from '@/components/input-error';
+import { RichTextEditor } from '@/components/rich-text-editor';
+import { TagInput } from '@/components/tag-input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -6,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
+import geo from '@/data/bd-geo.json';
 import { ArticleFormData, BackendArticle, articleToForm, emptyForm } from './article-form-data';
 
 export interface CategoryOption {
@@ -13,6 +16,8 @@ export interface CategoryOption {
     label: string;
     label_bn?: string | null;
 }
+
+const selectClass = 'h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm disabled:opacity-50';
 
 const textareaClass =
     'flex min-h-20 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30';
@@ -26,6 +31,17 @@ interface ArticleFormProps {
 export function ArticleForm({ article, categories, divisions = [] }: ArticleFormProps) {
     const { data, setData, post, processing, errors } = useForm<ArticleFormData>(
         { _method: article ? 'put' : 'post', ...(article ? articleToForm(article) : emptyForm) }
+    );
+
+    // Dependent dropdowns; a saved value outside the official list (older data) stays selectable.
+    const withCurrent = (list: string[], current: string) => (current && !list.includes(current) ? [current, ...list] : list);
+    const districtOptions = withCurrent(
+        (data.division ? geo.filter((g) => g.key === data.division) : geo).flatMap((g) => g.districts.map((x) => x.name)),
+        data.district,
+    );
+    const upazilaOptions = withCurrent(
+        geo.flatMap((g) => g.districts).find((x) => x.name === data.district)?.upazilas ?? [],
+        data.upazila,
     );
 
     const submit: FormEventHandler = (e) => {
@@ -80,7 +96,7 @@ export function ArticleForm({ article, categories, divisions = [] }: ArticleForm
                 </div>
 
                 {field('category_name', 'Category Name (বাংলা)', { required: true, placeholder: 'জাতীয়' })}
-                {field('author', 'Author', { placeholder: 'জাগো নিউজ ডেস্ক' })}
+                {field('author', 'Author', { placeholder: '৭১ বাংলা ডেস্ক' })}
                 {field('read_time', 'Read Time', { placeholder: '৩ মিনিট' })}
                 {field('published_at', 'Published At', { type: 'datetime-local', hint: 'The site shows this as "৩ ঘণ্টা আগে" automatically. Empty = now when published.' })}
                 <div className="grid gap-2">
@@ -114,15 +130,34 @@ export function ArticleForm({ article, categories, divisions = [] }: ArticleForm
             <div className="grid gap-4 md:grid-cols-3">
                 <div className="grid gap-2">
                     <Label htmlFor="division">Division</Label>
-                    <select id="division" className="h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm" value={data.division} onChange={(e) => setData('division', e.target.value)}>
+                    <select id="division" className={selectClass} value={data.division} onChange={(e) => setData((d) => ({ ...d, division: e.target.value, district: '', upazila: '' }))}>
                         <option value="">— Auto from district / none —</option>
                         {divisions.map((d) => <option key={d.key} value={d.key}>{d.name} ({d.en})</option>)}
                     </select>
                     <p className="text-xs text-muted-foreground">Shown on the homepage Bangladesh map. Left empty, it is filled from the district.</p>
                     <InputError message={errors.division} />
                 </div>
-                {field('district', 'District', { placeholder: 'e.g. সিলেট' })}
-                {field('upazila', 'Upazila')}
+                <div className="grid gap-2">
+                    <Label htmlFor="district">District / Upazila</Label>
+                    <select
+                        id="district"
+                        className={selectClass}
+                        value={data.district}
+                        onChange={(e) => {
+                            const district = e.target.value;
+                            const division = geo.find((g) => g.districts.some((x) => x.name === district))?.key;
+                            setData((d) => ({ ...d, district, upazila: '', division: division ?? d.division }));
+                        }}
+                    >
+                        <option value="">— District —</option>
+                        {districtOptions.map((x) => <option key={x} value={x}>{x}</option>)}
+                    </select>
+                    <select id="upazila" className={selectClass} value={data.upazila} disabled={!data.district} onChange={(e) => setData('upazila', e.target.value)}>
+                        <option value="">— Upazila —</option>
+                        {upazilaOptions.map((x) => <option key={x} value={x}>{x}</option>)}
+                    </select>
+                    <InputError message={errors.district || errors.upazila} />
+                </div>
             </div>
 
             <div className="grid gap-2">
@@ -140,16 +175,15 @@ export function ArticleForm({ article, categories, divisions = [] }: ArticleForm
 
             <div className="grid gap-2">
                 <Label htmlFor="content">Content</Label>
-                <textarea
-                    id="content"
-                    className={textareaClass}
-                    rows={10}
-                    value={data.content}
-                    onChange={(e) => setData('content', e.target.value)}
-                    placeholder={'One paragraph per block. Separate paragraphs with a blank line.'}
-                />
-                <p className="text-xs text-muted-foreground">Separate paragraphs with a blank line.</p>
+                <RichTextEditor value={data.content} onChange={(html) => setData('content', html)} />
                 <InputError message={errors.content} />
+            </div>
+
+            <div className="grid gap-2">
+                <Label htmlFor="tags">Tags</Label>
+                <TagInput value={data.tags} onChange={(v) => setData('tags', v)} />
+                <p className="text-xs text-muted-foreground">Add several: press Enter or comma after each (max 10).</p>
+                <InputError message={errors.tags} />
             </div>
 
             <div className="flex flex-wrap gap-6">

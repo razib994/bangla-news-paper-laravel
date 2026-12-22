@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { ChevronRight, MapPin, Search, Filter } from 'lucide-react';
+import { ChevronRight, MapPin } from 'lucide-react';
 import { NewsArticle } from './../../../types/news';
 import { DivisionMapCompact, DivisionStat } from './DivisionMap';
 import { deshJudeStories as staticDeshJudeStories } from './../../../newsData';
+import geo from '@/data/bd-geo.json';
 
 interface DeshJudeSectionProps {
   onSelectArticle: (article: NewsArticle) => void;
@@ -35,9 +36,16 @@ export const DeshJudeSection: React.FC<DeshJudeSectionProps> = ({ onSelectArticl
       ]
     : staticDivisions;
 
-  const filteredStories = selectedDivision === 'all'
-    ? deshJudeStories
-    : deshJudeStories.filter((s) => s.division === selectedDivision);
+  // Dependent filters: every Bangladesh district / upazila, narrowed by the division and district picked.
+  const districtList = (selectedDivision === 'all' ? geo : geo.filter((g) => g.key === selectedDivision)).flatMap((g) => g.districts);
+  const upazilaList = districtList.find((d) => d.name === selectedDistrict)?.upazilas ?? [];
+
+  const filteredStories = deshJudeStories.filter(
+    (s) =>
+      (selectedDivision === 'all' || s.division === selectedDivision) &&
+      (selectedDistrict === 'all' || s.district?.normalize('NFC') === selectedDistrict) &&
+      (selectedUpazila === 'all' || s.upazila?.normalize('NFC') === selectedUpazila)
+  );
 
   const featuredStory = filteredStories.find((s) => s.isLead) || filteredStories[0];
   const listStories = filteredStories.filter((s) => s.id !== featuredStory?.id);
@@ -58,8 +66,12 @@ export const DeshJudeSection: React.FC<DeshJudeSectionProps> = ({ onSelectArticl
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <select
             value={selectedDivision}
-            onChange={(e) => setSelectedDivision(e.target.value)}
-            className="bg-neutral-100 dark:bg-gray-900 border border-neutral-300 dark:border-neutral-700 rounded px-3 py-1.5 text-neutral-800 dark:text-neutral-200 focus:outline-hidden focus:border-red-600 cursor-pointer"
+            onChange={(e) => {
+              setSelectedDivision(e.target.value);
+              setSelectedDistrict('all');
+              setSelectedUpazila('all');
+            }}
+            className="bg-neutral-100 dark:bg-neutral-850 border border-neutral-300 dark:border-neutral-700 rounded px-3 py-1.5 text-neutral-800 dark:text-neutral-200 focus:outline-hidden focus:border-red-600 cursor-pointer"
           >
             {divisions.map((d) => (
               <option key={d.id} value={d.id}>
@@ -70,40 +82,34 @@ export const DeshJudeSection: React.FC<DeshJudeSectionProps> = ({ onSelectArticl
 
           <select
             value={selectedDistrict}
-            onChange={(e) => setSelectedDistrict(e.target.value)}
+            onChange={(e) => {
+              setSelectedDistrict(e.target.value);
+              setSelectedUpazila('all');
+            }}
             className="bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded px-3 py-1.5 text-neutral-800 dark:text-neutral-200 focus:outline-hidden focus:border-red-600 cursor-pointer"
           >
             <option value="all">জেলা নির্বাচন করুন</option>
-            <option value="narayanganj">নারায়ণগঞ্জ</option>
-            <option value="chittagong">চট্টগ্রাম</option>
-            <option value="coxsbazar">কক্সবাজার</option>
-            <option value="sylhet">সিলেট</option>
-            <option value="patuakhali">পটুয়াখালী</option>
+            {districtList.map((d) => (
+              <option key={d.name} value={d.name}>
+                {d.name}
+              </option>
+            ))}
           </select>
 
           <select
             value={selectedUpazila}
             onChange={(e) => setSelectedUpazila(e.target.value)}
-            className="bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded px-3 py-1.5 text-neutral-800 dark:text-neutral-200 focus:outline-hidden focus:border-red-600 cursor-pointer"
+            disabled={selectedDistrict === 'all'}
+            className="bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded px-3 py-1.5 text-neutral-800 dark:text-neutral-200 focus:outline-hidden focus:border-red-600 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <option value="all">উপজেলা</option>
-            <option value="sadar">সদর</option>
-            <option value="lohagara">লোহাগাড়া</option>
-            <option value="teknaf">টেকনাফ</option>
-            <option value="dumki">দুমকি</option>
+            {upazilaList.map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
           </select>
 
-          <button
-            onClick={() => {
-              if (selectedDivision !== 'all') {
-                alert(`${divisions.find(d => d.id === selectedDivision)?.name} বিভাগের খবর প্রদর্শিত হচ্ছে`);
-              }
-            }}
-            className="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-1.5 rounded transition cursor-pointer flex items-center gap-1 shadow-xs"
-          >
-            <Search className="w-3.5 h-3.5" />
-            <span>অনুসন্ধান</span>
-          </button>
         </div>
       </div>
 
@@ -118,7 +124,7 @@ export const DeshJudeSection: React.FC<DeshJudeSectionProps> = ({ onSelectArticl
             {featuredStory && (
               <div
                 onClick={() => onSelectArticle(featuredStory)}
-                className="md:col-span-6 bg-white dark:bg-gray-900 rounded border border-neutral-200 dark:border-neutral-800 p-3 group cursor-pointer hover:shadow-md transition"
+                className="md:col-span-6 bg-white dark:bg-neutral-850 rounded border border-neutral-200 dark:border-neutral-800 p-3 group cursor-pointer hover:shadow-md transition"
               >
                 <div className="relative aspect-16/10 rounded overflow-hidden bg-neutral-900 mb-3">
                   <img

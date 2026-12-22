@@ -231,7 +231,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           <AdSlot placement="sidebar_top" />
 
           {/* 4 Stacked Breaking Cards */}
-          <div className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800 bg-white dark:bg-gray-900 p-2 rounded border border-neutral-200 dark:border-neutral-800 shadow-xs">
+          <div className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800 bg-white dark:bg-neutral-850 p-2 rounded border border-neutral-200 dark:border-neutral-800 shadow-xs">
             <div className="text-xs font-bold text-neutral-800 dark:text-neutral-200 uppercase tracking-wide pb-2 flex items-center gap-1.5 border-b border-red-600">
               <span className="w-1.5 h-3 bg-red-600 rounded-xs" />
               <span>গুরুত্বপূর্ণ আপডেট</span>

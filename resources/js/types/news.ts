@@ -28,6 +28,7 @@ export interface NewsArticle {
   kicker?: string;
   excerpt?: string;
   content?: string[];
+  tags?: { slug: string; name: string }[];
   category: CategoryId;
   categoryName: string;
   division?: 'dhaka' | 'chittagong' | 'rajshahi' | 'khulna' | 'barishal' | 'sylhet' | 'rangpur' | 'mymensingh';

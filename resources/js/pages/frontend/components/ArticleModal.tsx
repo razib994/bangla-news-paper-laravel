@@ -152,7 +152,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
               {article.title}
             </h1>
             <div className="flex flex-wrap items-center justify-between text-xs text-neutral-500 dark:text-neutral-400 mt-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-              <span>প্রতিবেদক: <strong className="text-neutral-800 dark:text-neutral-200">{article.author || 'জাগো নিউজ ডেস্ক'}</strong></span>
+              <span>প্রতিবেদক: <strong className="text-neutral-800 dark:text-neutral-200">{article.author || '৭১ বাংলা ডেস্ক'}</strong></span>
               <span>পাঠের আনুমানিক সময়: {article.readTime || '২ মিনিট'}</span>
             </div>
           </div>
@@ -195,7 +195,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
                 className="w-full max-h-[420px] object-cover"
               />
               <div className="p-2 text-center text-xs text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-950">
-                ছবি: জাগো নিউজ ২৪ আর্কাইভ
+                ছবি: ৭১ বাংলা আর্কাইভ
               </div>
             </div>
           )}
