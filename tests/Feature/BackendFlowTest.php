@@ -477,7 +477,8 @@ class BackendFlowTest extends TestCase
         \Illuminate\Support\Facades\Storage::fake('public');
 
         $res = $this->actingAs($this->admin)->postJson('/backend/articles/image', ['image' => UploadedFile::fake()->image('a.png')])->assertOk();
-        $this->assertStringStartsWith('/storage/articles/body/', $res->json('url'));
+        $this->assertStringContainsString('/storage/', $res->json('url'));
+        $this->assertStringContainsString('articles/body/', $res->json('url'));
         $this->actingAs($this->admin)->postJson('/backend/articles/image', ['image' => UploadedFile::fake()->create('a.pdf', 10)])->assertStatus(422);
 
         $this->actingAs($this->admin)->post('/backend/articles', [
@@ -509,5 +510,28 @@ class BackendFlowTest extends TestCase
         $this->assertSame(['only'], $one->tags()->pluck('name')->all());
         $this->actingAs($this->admin)->put("/backend/articles/{$one->id}", $base + ['title' => 'One', 'tags' => ''])->assertSessionHasNoErrors();
         $this->assertSame(0, $one->tags()->count());
+    }
+
+    public function test_edit_page_has_every_field_and_body_images_round_trip(): void
+    {
+        $a = Article::create([
+            'slug' => 'rt', 'title' => 'RT', 'kicker' => 'K', 'category' => 'national', 'category_name' => 'জাতীয়', 'status' => 'published',
+            'district' => 'সিলেট', 'author' => 'Me', 'video_url' => 'https://youtu.be/dQw4w9WgXcQ', 'is_lead' => true,
+            'content' => ['<img src="/storage/articles/body/x.png" alt="">'],
+        ]);
+        $a->tags()->sync(\App\Models\Tag::idsFromString('one,two'));
+
+        $this->actingAs($this->admin)->get("/backend/articles/{$a->id}/edit")->assertOk()->assertInertia(
+            fn ($p) => $p->where('article.kicker', 'K')->where('article.category_name', 'জাতীয়')->where('article.district', 'সিলেট')
+                ->where('article.author', 'Me')->where('article.is_lead', true)->has('article.tags', 2)
+                ->where('article.content.0', fn ($html) => str_contains($html, 'http') && str_contains($html, '/storage/') && str_contains($html, 'articles/body/x.png'))
+        );
+
+        // The editor sends the resolved full URL back; it is stored host-independent again.
+        $url = getPublicUrl('/storage/articles/body/x.png');
+        $this->actingAs($this->admin)->put("/backend/articles/{$a->id}", [
+            'title' => 'RT', 'category' => 'national', 'category_name' => 'জাতীয়', 'status' => 'published', 'content' => '<img src="'.$url.'" alt="">',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(['<img src="'.parse_url($url, PHP_URL_PATH).'" alt="">'], $a->fresh()->content);
     }
 }

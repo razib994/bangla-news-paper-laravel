@@ -30,7 +30,7 @@ class ArticleController extends Controller
     {
         $request->validate(['image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096']]);
 
-        return response()->json(['url' => '/storage/'.$request->file('image')->store('articles/body', 'public')]);
+        return response()->json(['url' => getPublicUrl($request->file('image')->store('articles/body', 'public'))]);
     }
 
     public function index(Request $request): Response
@@ -77,7 +77,11 @@ class ArticleController extends Controller
     public function edit(Article $article): Response
     {
         return Inertia::render('backend/articles/edit', [
-            'article' => $article->load('tags'),
+            // Every column (the form needs all of them) plus tags; image paths resolved so previews load on any server setup.
+            'article' => array_merge($article->load('tags')->toArray(), [
+                'content' => $article->contentForDisplay(),
+                'image_url' => getPublicUrl($article->image_url),
+            ]),
             'categories' => $this->categories(),
             'divisions' => $this->divisions(),
         ]);

@@ -48,6 +48,15 @@ class Article extends Model
         return $this->hasMany(Comment::class);
     }
 
+    /** Body blocks with image paths resolved by getPublicUrl (works with or without the storage symlink). */
+    public function contentForDisplay(): ?array
+    {
+        return $this->content === null ? null : array_map(
+            fn ($block) => preg_replace_callback('/(<img\s[^>]*?src=")([^"]+)(")/i', fn ($m) => $m[1].getPublicUrl(html_entity_decode($m[2])).$m[3], $block),
+            $this->content,
+        );
+    }
+
     public function tags(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
         return $this->belongsToMany(Tag::class);
@@ -70,7 +79,7 @@ class Article extends Model
      */
     public function toNewsArray(): array
     {
-        return $this->toListArray() + ['content' => $this->content, 'tags' => $this->tags->map(fn ($t) => ['slug' => $t->slug, 'name' => $t->name])->values()];
+        return $this->toListArray() + ['content' => $this->contentForDisplay(), 'tags' => $this->tags->map(fn ($t) => ['slug' => $t->slug, 'name' => $t->name])->values()];
     }
 
     /**

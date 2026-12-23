@@ -77,6 +77,10 @@ class ArticleHtml
                 $child->setAttribute('style', "text-align: {$align}");
             }
             if ($name === 'img') {
+                // Own uploads come back from the editor as full URLs: store the host-independent path.
+                if (preg_match('#^https?://([^/]+)(/storage/.+)$#i', $src, $u) && in_array($u[1], [parse_url(config('app.url'), PHP_URL_HOST), request()->getHost(), request()->getHttpHost()], true)) {
+                    $src = $u[2];
+                }
                 if (preg_match('#^(https?://|/)#i', $src)) {
                     $child->setAttribute('src', $src);
                     $child->setAttribute('alt', $alt);

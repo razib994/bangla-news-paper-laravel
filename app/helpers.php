@@ -25,10 +25,11 @@ if (! function_exists('getPublicUrl')) {
             return asset($path);
         }
 
-        // With the `storage:link` symlink, files live under /storage; otherwise keep the old path.
-        if (! str_starts_with($path, 'storage/')) {
-            $path = (file_exists(public_path('storage')) ? 'storage/' : 'storage/app/public/').$path;
-        }
+        // Uploads are stored as '/storage/x', 'storage/app/public/x' or just 'x'. With the `storage:link`
+        // symlink they are served from /storage/x; without it (e.g. web root = project root) from /storage/app/public/x.
+        $path = preg_replace('#^storage/(app/public/)?#', '', $path);
+
+        $path = (file_exists(public_path('storage')) ? 'storage/' : 'storage/app/public/').$path;
 
         return asset($path);
     }
